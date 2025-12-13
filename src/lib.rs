@@ -171,7 +171,7 @@ mod tests {
         ];
         for case in table {
             let result = case.input.parse::<Target>();
-            assert_eq!(result, case.expected, "input: {}", case.input);
+            assert_eq!(result, case.expected, "input: {:?}", case.input);
         }
     }
 
@@ -273,7 +273,7 @@ mod tests {
         ];
         for case in table {
             let result = case.input.parse::<Target>();
-            assert_eq!(result, case.expected, "input: {}", case.input);
+            assert_eq!(result, case.expected, "input: {:?}", case.input);
         }
     }
 
@@ -284,6 +284,14 @@ mod tests {
             expected: Result<Target, ParseError>,
         }
         let table = [
+            TestCase {
+                input: "linux-x64",
+                expected: Ok(Target {
+                    platform: Platform::Linux,
+                    arch: Arch::X64,
+                    libc: None,
+                }),
+            },
             TestCase {
                 input: "linux-x64-glibc",
                 expected: Ok(Target {
@@ -303,7 +311,7 @@ mod tests {
         ];
         for case in table {
             let result = case.input.parse::<Target>();
-            assert_eq!(result, case.expected, "input: {}", case.input);
+            assert_eq!(result, case.expected, "input: {:?}", case.input);
         }
     }
 }
