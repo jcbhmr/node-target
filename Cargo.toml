@@ -1,3 +1,6 @@
+[workspace]
+members = ["crates/*"]
+
 [package]
 name = "node-target"
 version = "0.1.0"
@@ -5,8 +8,9 @@ edition = "2024"
 
 [features]
 default = ["std"]
-std = ["thiserror/std", "derive_more/std"]
+std = ["thiserror/std", "strum/std", "serde/std"]
 
 [dependencies]
-derive_more = { version = "2.1.0", default-features = false, features = ["display"] }
+serde = { version = "1.0.228", default-features = false, features = ["derive"] }
+strum = { version = "0.27.2", default-features = false, features = ["derive"] }
 thiserror = { version = "2.0.17", default-features = false }
