@@ -4,6 +4,7 @@ extern crate alloc;
 extern crate std;
 
 mod arch;
+mod endianness;
 mod libc;
 mod platform;
 
@@ -13,15 +14,137 @@ use core::{
 };
 
 pub use arch::{Arch, ParseError as ArchParseError};
+pub use endianness::{Endianness, ParseError as EndiannessParseError};
 pub use libc::{Libc, ParseError as LibcParseError};
 pub use platform::{ParseError as PlatformParseError, Platform};
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[non_exhaustive]
 pub struct Target {
     pub platform: Platform,
     pub arch: Arch,
     pub libc: Option<Libc>,
+}
+
+impl Target {
+    pub fn new(platform: Platform, arch: Arch, libc: Option<Libc>) -> Self {
+        Self {
+            platform,
+            arch,
+            libc,
+        }
+    }
+
+    pub fn with_libc(&self, libc: Libc) -> Self {
+        Self {
+            platform: self.platform,
+            arch: self.arch,
+            libc: Some(libc),
+        }
+    }
+
+    pub fn endianness(&self) -> Endianness {
+        match (self.platform, self.arch) {
+            // "ppc64" is used for LE variant as well on "linux".
+            (Platform::Linux, Arch::Ppc64) => Endianness::Little,
+            (_, Arch::Arm) => Endianness::Little,
+            (_, Arch::Arm64) => Endianness::Little,
+            (_, Arch::Ia32) => Endianness::Little,
+            (_, Arch::Loong64) => Endianness::Little,
+            (_, Arch::Mips) => Endianness::Big,
+            (_, Arch::Mipsel) => Endianness::Little,
+            (_, Arch::Ppc64) => Endianness::Big,
+            (_, Arch::Riscv64) => Endianness::Little,
+            (_, Arch::S390) => Endianness::Big,
+            (_, Arch::S390x) => Endianness::Big,
+            (_, Arch::X64) => Endianness::Little,
+        }
+    }
+
+    // https://github.com/nodejs/node/blob/main/BUILDING.md#platform-list
+    pub const ALL: &[Self] = &[
+        Target {
+            platform: Platform::Linux,
+            arch: Arch::X64,
+            libc: Some(Libc::Glibc),
+        },
+        Target {
+            platform: Platform::Linux,
+            arch: Arch::X64,
+            libc: Some(Libc::Musl),
+        },
+        Target {
+            platform: Platform::Linux,
+            arch: Arch::Ia32,
+            libc: Some(Libc::Glibc),
+        },
+        Target {
+            platform: Platform::Linux,
+            arch: Arch::Arm64,
+            libc: Some(Libc::Glibc),
+        },
+        Target {
+            platform: Platform::Linux,
+            arch: Arch::Arm,
+            libc: Some(Libc::Glibc),
+        },
+        Target {
+            platform: Platform::Linux,
+            arch: Arch::Ppc64,
+            libc: Some(Libc::Glibc),
+        },
+        Target {
+            platform: Platform::Linux,
+            arch: Arch::S390x,
+            libc: Some(Libc::Glibc),
+        },
+        Target {
+            platform: Platform::Linux,
+            arch: Arch::Loong64,
+            libc: Some(Libc::Glibc),
+        },
+        Target {
+            platform: Platform::Win32,
+            arch: Arch::X64,
+            libc: None,
+        },
+        Target {
+            platform: Platform::Win32,
+            arch: Arch::Arm64,
+            libc: None,
+        },
+        Target {
+            platform: Platform::Darwin,
+            arch: Arch::X64,
+            libc: None,
+        },
+        Target {
+            platform: Platform::Darwin,
+            arch: Arch::Arm64,
+            libc: None,
+        },
+        Target {
+            platform: Platform::Sunos,
+            arch: Arch::X64,
+            libc: None,
+        },
+        Target {
+            platform: Platform::Aix,
+            arch: Arch::Ppc64,
+            libc: None,
+        },
+        Target {
+            platform: Platform::Freebsd,
+            arch: Arch::X64,
+            libc: None,
+        },
+        Target {
+            platform: Platform::Openharmony,
+            arch: Arch::Arm64,
+            libc: None,
+        },
+    ];
 }
 
 impl Display for Target {
@@ -35,6 +158,8 @@ impl Display for Target {
 }
 
 #[derive(Debug, Copy, Clone, thiserror::Error, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[non_exhaustive]
 pub enum ParseError {
     #[error("empty")]
     Empty,
@@ -70,17 +195,17 @@ impl FromStr for Target {
             ArchParseError::Unknown => Self::Err::UnknownArch,
         })?;
         let libc_str = parts.next();
-        let libc: Option<Libc> = if let Some(libc_str) = libc_str {
-            Some(libc_str.parse().map_err(|e| match e {
-                LibcParseError::Empty => Self::Err::InvalidFormat,
-                LibcParseError::InvalidChar(i) => {
-                    Self::Err::InvalidChar(platform_str.len() + 1 + arch_str.len() + 1 + i)
-                }
-                LibcParseError::Unknown => Self::Err::UnknownLibc,
-            })?)
-        } else {
-            None
-        };
+        let libc: Option<Libc> = libc_str
+            .map(|libc_str| {
+                libc_str.parse().map_err(|e| match e {
+                    LibcParseError::Empty => Self::Err::InvalidFormat,
+                    LibcParseError::InvalidChar(i) => {
+                        Self::Err::InvalidChar(platform_str.len() + 1 + arch_str.len() + 1 + i)
+                    }
+                    LibcParseError::Unknown => Self::Err::UnknownLibc,
+                })
+            })
+            .transpose()?;
         let mut parts = parts.peekable();
         if parts.peek().is_some() {
             return Err(Self::Err::InvalidFormat);

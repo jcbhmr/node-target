@@ -4,3 +4,5 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+node-target = { version = "0.1.0", path = "../.." }
+wit-bindgen = "0.49.0"

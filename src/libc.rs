@@ -1,19 +1,23 @@
 use core::str::FromStr;
 
+use cfg_if::cfg_if;
 use strum::{AsRefStr, EnumIs, IntoStaticStr};
 
 #[derive(
     Debug, Copy, Clone, PartialEq, Eq, Hash, AsRefStr, strum::Display, EnumIs, IntoStaticStr,
 )]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[strum(serialize_all = "lowercase")]
+#[cfg_attr(feature = "serde", serde(rename_all = "lowercase"))]
 #[non_exhaustive]
 pub enum Libc {
-    #[strum(serialize = "glibc")]
     Glibc,
-    #[strum(serialize = "musl")]
     Musl,
 }
 
 #[derive(Debug, Copy, Clone, thiserror::Error, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[non_exhaustive]
 pub enum ParseError {
     #[error("empty")]
     Empty,
@@ -44,5 +48,37 @@ impl FromStr for Libc {
             "musl" => Libc::Musl,
             _ => return Err(Self::Err::Unknown),
         })
+    }
+}
+
+cfg_if! {
+    if #[cfg(feature = "platforms")] {
+        impl From<Libc> for platforms::Env {
+            fn from(value: Libc) -> Self {
+                match value {
+                    Libc::Glibc => Self::Gnu,
+                    Libc::Musl => Self::Musl,
+                }
+            }
+        }
+
+        #[derive(Debug, Copy, Clone, thiserror::Error, PartialEq, Eq, Hash)]
+        #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+        #[non_exhaustive]
+        pub enum FromPlatformsError {
+            #[error("unknown")]
+            Unknown,
+        }
+
+        impl TryFrom<platforms::Env> for Libc {
+            type Error = FromPlatformsError;
+            fn try_from(value: platforms::Env) -> Result<Self, Self::Error> {
+                match value {
+                    platforms::Env::Gnu => Ok(Self::Glibc),
+                    platforms::Env::Musl => Ok(Self::Musl),
+                    _ => Err(Self::Error::Unknown),
+                }
+            }
+        }
     }
 }

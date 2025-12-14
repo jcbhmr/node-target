@@ -5,33 +5,27 @@ use strum::{AsRefStr, EnumIs, IntoStaticStr};
 #[derive(
     Debug, Copy, Clone, PartialEq, Eq, Hash, AsRefStr, strum::Display, EnumIs, IntoStaticStr,
 )]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[strum(serialize_all = "lowercase")]
+#[cfg_attr(feature = "serde", serde(rename_all = "lowercase"))]
 #[non_exhaustive]
 pub enum Arch {
-    #[strum(serialize = "arm")]
     Arm,
-    #[strum(serialize = "arm64")]
     Arm64,
-    #[strum(serialize = "ia32")]
     Ia32,
-    #[strum(serialize = "loong64")]
     Loong64,
-    #[strum(serialize = "mips")]
     Mips,
-    #[strum(serialize = "mipsel")]
     Mipsel,
-    #[strum(serialize = "ppc64")]
     Ppc64,
-    #[strum(serialize = "riscv64")]
     Riscv64,
-    #[strum(serialize = "s390")]
     S390,
-    #[strum(serialize = "s390x")]
     S390x,
-    #[strum(serialize = "x64")]
     X64,
 }
 
 #[derive(Debug, Copy, Clone, thiserror::Error, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[non_exhaustive]
 pub enum ParseError {
     #[error("empty")]
     Empty,

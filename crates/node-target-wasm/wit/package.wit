@@ -1,0 +1,97 @@
+package jcbhmr:node-target@0.1.0;
+
+interface lib {
+    enum arch {
+        arm,
+        arm64,
+        ia32,
+        loong64,
+        mips,
+        mipsel,
+        ppc64,
+        riscv64,
+        s390,
+        s390x,
+        x64,
+    }
+    arch-from-str: func(s: string) -> result<arch, arch-parse-error>;
+    arch-to-string: func(self: arch) -> string;
+
+    variant arch-parse-error {
+        empty,
+        invalid-char(u32),
+        unknown,
+    }
+    arch-parse-error-to-string: func(self: arch-parse-error) -> string;
+
+    enum endianness {
+        little,
+        big,
+    }
+    endianness-from-str: func(s: string) -> result<endianness, endianness-parse-error>;
+    endianness-to-string: func(self: endianness) -> string;
+
+    variant endianness-parse-error {
+        empty,
+        invalid-char(u32),
+        unknown,
+    }
+    endianness-parse-error-to-string: func(self: endianness-parse-error) -> string;
+
+    enum libc {
+        glibc,
+        musl,
+    }
+    libc-from-str: func(s: string) -> result<libc, libc-parse-error>;
+    libc-to-string: func(self: libc) -> string;
+
+    variant libc-parse-error {
+        empty,
+        invalid-char(u32),
+        unknown,
+    }
+    libc-parse-error-to-string: func(self: libc-parse-error) -> string;
+
+    enum platform {
+        aix,
+        darwin,
+        freebsd,
+        linux,
+        openbsd,
+        sunos,
+        win32,
+        android,
+        openharmony,
+    }
+    platform-from-str: func(s: string) -> result<platform, platform-parse-error>;
+    platform-to-string: func(self: platform) -> string;
+
+    variant platform-parse-error {
+        empty,
+        invalid-char(u32),
+        unknown,
+    }
+    platform-parse-error-to-string: func(self: platform-parse-error) -> string;
+
+    record target {
+        platform: platform,
+        arch: arch,
+        libc: option<libc>,
+    }
+    target-from-str: func(s: string) -> result<target, target-parse-error>;
+    target-to-string: func(self: target) -> string;
+    target-new: func(platform: platform, arch: arch, libc: option<libc>) -> target;
+    target-with-libc: func(self: target, libc: libc) -> target;
+    target-endianness: func(self: target) -> endianness;
+    target-all: func() -> list<target>;
+
+    variant target-parse-error {
+        empty,
+        invalid-char(u32),
+        invalid-format,
+        unknown-platform,
+        unknown-arch,
+        unknown-libc,
+    }
+    target-parse-error-to-string: func(self: target-parse-error) -> string;
+}
